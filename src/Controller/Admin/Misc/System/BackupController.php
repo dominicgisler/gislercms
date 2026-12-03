@@ -118,7 +118,8 @@ class BackupController extends AbstractController
         $backups = [];
         foreach (glob($backupPath . '/backup-*.zip') as $path) {
             $filename = basename($path);
-            preg_match('/^backup-(dev-latest|v[0-9]\.[0-9]\.[0-9])-([0-9]+)\.zip/', $filename, $matches);
+            // backup-{version}-{timestamp}.zip, the timestamp is the last part so any version string works
+            preg_match('/^backup-(.+)-([0-9]+)\.zip$/', $filename, $matches);
             $version = '';
             $timestamp = '';
             $size = $withSize ? filesize($path) : 0;
@@ -134,7 +135,7 @@ class BackupController extends AbstractController
             ];
         }
         usort($backups, function ($a, $b) {
-            return $a['timestamp'] > $b['timestamp'];
+            return (int)$a['timestamp'] <=> (int)$b['timestamp'];
         });
 
         return $backups;
