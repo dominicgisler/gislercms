@@ -4,14 +4,14 @@ namespace GislerCMS\Controller\Admin\Misc\System;
 
 use Exception;
 use GislerCMS\Controller\Admin\AbstractController;
-use GislerCMS\Helper\FileSystemHelper;
 use GislerCMS\Helper\MigrationHelper;
 use GislerCMS\Helper\SessionHelper;
+use GislerCMS\Helper\UpdateHelper;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use RuntimeException;
 use Slim\Http\Request;
 use Slim\Http\Response;
-use ZipArchive;
 
 /**
  * Class UpdateController
@@ -93,13 +93,20 @@ class UpdateController extends AbstractController
         }
 
         if ($request->isPost() && (!is_null($request->getParsedBodyParam('update')) || !is_null($request->getParsedBodyParam('dev-update')))) {
+            $redirect = $this->get('base_url') . $this->get('settings')['global']['admin_route'] . '/misc/system/update';
             $updatePath = sprintf('%s/%s', $rootPath, self::UPDATE_FOLDER);
-            if (!is_null($request->getParsedBodyParam('dev-update'))) {
-                $this->downloadRelease($update['dev_url'], $updatePath, $update['dev_filename']);
-            } else {
-                $this->downloadRelease($update['url'], $updatePath, $update['filename']);
+            $url = is_null($request->getParsedBodyParam('dev-update')) ? $update['url'] : $update['dev_url'];
+
+            // download and check the package first, the installation is only touched once that worked
+            try {
+                UpdateHelper::download($url, $updatePath);
+            } catch (RuntimeException $e) {
+                error_log('GislerCMS update failed: ' . $e->getMessage());
+                $cnt->offsetSet('update_failed', true);
+                return $response->withRedirect($redirect);
             }
-            $this->installUpdate($rootPath, $updatePath);
+
+            UpdateHelper::install($rootPath, $updatePath);
             $res = MigrationHelper::executeMigrations($this->get('pdo'));
             if ($res['status'] == 'success') {
                 $cnt->offsetSet('update_success', true);
@@ -107,77 +114,11 @@ class UpdateController extends AbstractController
                 $cnt->offsetSet('update_failed', true);
             }
 
-            return $response->withRedirect($this->get('base_url') . $this->get('settings')['global']['admin_route'] . '/misc/system/update');
+            return $response->withRedirect($redirect);
         }
 
         return $this->render($request, $response, 'admin/misc/system/update.twig', [
             'update' => $update
         ]);
-    }
-
-    /**
-     * @param string $url
-     * @param string $dir
-     * @param string $filename
-     * @return void
-     */
-    private function downloadRelease(string $url, string $dir, string $filename): void
-    {
-        $dlPath = sprintf('%s/%s', $dir, $filename);
-        foreach (glob($dir . '/{,.}[!.,!..]*', GLOB_BRACE) as $file) {
-            FileSystemHelper::remove($file);
-        }
-        file_put_contents($dlPath, file_get_contents($url));
-
-        $zip = new ZipArchive();
-        $res = $zip->open($dlPath);
-        if ($res === true) {
-            $zip->extractTo($dir);
-            $zip->close();
-        }
-        FileSystemHelper::remove($dlPath);
-    }
-
-    /**
-     * @param string $rootPath
-     * @param string $updatePath
-     * @return void
-     */
-    private function installUpdate(string $rootPath, string $updatePath): void
-    {
-        FileSystemHelper::remove($rootPath . '/cache');
-        FileSystemHelper::remove($rootPath . '/mysql');
-        FileSystemHelper::remove($rootPath . '/src');
-        FileSystemHelper::remove($rootPath . '/templates');
-        FileSystemHelper::remove($rootPath . '/translations');
-        FileSystemHelper::remove($rootPath . '/vendor');
-        FileSystemHelper::remove($rootPath . '/LICENSE');
-        FileSystemHelper::remove($rootPath . '/README.md');
-        FileSystemHelper::remove($rootPath . '/public/css');
-        FileSystemHelper::remove($rootPath . '/public/editor');
-        FileSystemHelper::remove($rootPath . '/public/img');
-        FileSystemHelper::remove($rootPath . '/public/js');
-
-        $this->moveFolder($rootPath, $updatePath, $updatePath);
-    }
-
-    /**
-     * @param string $rootPath
-     * @param string $updatePath
-     * @param string $subPath
-     * @return void
-     */
-    private function moveFolder(string $rootPath, string $updatePath, string $subPath): void
-    {
-        foreach (glob($subPath . '/{,.}[!.,!..]*', GLOB_BRACE) as $file) {
-            $relPath = substr($file, strlen($updatePath) + 1);
-            $toPath = $rootPath . '/' . $relPath;
-            if (is_file($file) || !file_exists($toPath)) {
-                rename($file, $toPath);
-            } else {
-                $this->moveFolder($rootPath, $updatePath, $file);
-                FileSystemHelper::remove($file);
-            }
-        }
     }
 }
