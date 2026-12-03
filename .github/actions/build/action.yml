@@ -1,0 +1,72 @@
+name: Build release package
+description: Compiles the CSS, installs the composer dependencies and packages everything into gislercms.zip
+
+inputs:
+  version:
+    description: Version written to config/default.php (dev-latest keeps the default)
+    required: false
+    default: dev-latest
+
+runs:
+  using: composite
+  steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        extensions: intl, zip, gd, pdo_mysql, curl, fileinfo
+        tools: composer
+        coverage: none
+
+    - name: Set up Node
+      uses: actions/setup-node@v5
+      with:
+        node-version: '22'
+
+    - name: Install build tools
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq minify zip
+        npm install -g sass
+
+    - name: Set version
+      if: inputs.version != 'dev-latest'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        sed -i "s/'version' => 'dev-latest'/'version' => '${VERSION}'/" config/default.php
+        grep -q "'version' => '${VERSION}'" config/default.php || { echo "::error::could not set version in config/default.php"; exit 1; }
+
+    # the scss files import bootstrap from vendor/
+    - name: Install dependencies
+      shell: bash
+      run: composer install --no-interaction --no-progress
+
+    - name: Build CSS
+      shell: bash
+      run: ./build_css.sh
+
+    - name: Build package
+      shell: bash
+      run: ./build.sh
+
+    - name: Check package
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        fail() { echo "::error::$1"; exit 1; }
+        unzip -l gislercms.zip vendor/autoload.php public/js/jquery.min.js public/css/webfonts/fa-solid-900.woff2 > /dev/null \
+          || fail "gislercms.zip is missing files"
+        unzip -p gislercms.zip config/default.php | grep "'version' => '${VERSION}'" > /dev/null \
+          || fail "gislercms.zip does not have version ${VERSION}"
+        for css in public/css/style.min.css public/css/admin/style.min.css; do
+          size=$(unzip -p gislercms.zip "${css}" | wc -c)
+          [[ ${size} -gt 100000 ]] || fail "${css} is only ${size} bytes, the css build is incomplete"
+        done
+        if unzip -Z1 gislercms.zip | grep '/\.git/' > /dev/null; then
+          fail "gislercms.zip contains .git folders"
+        fi
+        ls -lh gislercms.zip

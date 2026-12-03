@@ -1,0 +1,37 @@
+name: release
+
+# Builds gislercms.zip for a release published on GitHub and attaches it to that release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.release.tag_name != 'dev-latest'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check tag name
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::tag '${TAG}' is not a version like v1.2.3"
+            exit 1
+          fi
+
+      # checks out the commit the release tag points to
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/build
+        with:
+          version: ${{ github.event.release.tag_name }}
+
+      - name: Attach gislercms.zip to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${TAG}" gislercms.zip --clobber
