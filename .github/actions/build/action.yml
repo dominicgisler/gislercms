@@ -42,7 +42,7 @@ runs:
     # the scss files import bootstrap from vendor/
     - name: Install dependencies
       shell: bash
-      run: composer install --no-interaction --no-progress
+      run: composer install --no-dev --no-interaction --no-progress
 
     - name: Build CSS
       shell: bash
