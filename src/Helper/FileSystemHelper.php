@@ -9,6 +9,28 @@ use RecursiveIteratorIterator;
 class FileSystemHelper
 {
     /**
+     * Appends $relPath to $baseDir, returns null if $relPath could point outside of $baseDir
+     * (empty, absolute, containing a ".." segment or a null byte).
+     * The check works on the path string only, so symlinks inside $baseDir keep working.
+     *
+     * @param string $baseDir
+     * @param string $relPath
+     * @return string|null
+     */
+    public static function joinInside(string $baseDir, string $relPath): ?string
+    {
+        if ($relPath === '' || str_contains($relPath, "\0") || preg_match('#^([/\\\\]|[a-zA-Z]:)#', $relPath)) {
+            return null;
+        }
+        foreach (preg_split('#[/\\\\]#', $relPath) as $segment) {
+            if ($segment === '..') {
+                return null;
+            }
+        }
+        return rtrim($baseDir, '/\\') . '/' . $relPath;
+    }
+
+    /**
      * @param string $path
      */
     public static function remove(string $path): void

@@ -48,14 +48,16 @@ class BackupController extends AbstractController
 
         $dlfile = $request->getAttribute('route')->getArgument('backup');
         if (!empty($dlfile)) {
-            $file = sprintf('%s/%s', $backupPath, $dlfile);
-            if (file_exists($file)) {
+            if (self::isBackupFile($rootPath, $dlfile)) {
+                $file = sprintf('%s/%s', $backupPath, $dlfile);
                 $ctype = mime_content_type($file);
                 $str = fopen($file, 'r');
                 return $response
                     ->withHeader('Content-Type', $ctype)
+                    ->withHeader('Content-Disposition', sprintf('attachment; filename="%s"', $dlfile))
                     ->withBody(new Stream($str));
             }
+            return $response->withStatus(404);
         }
 
         $msg = false;
@@ -76,10 +78,9 @@ class BackupController extends AbstractController
                 self::doBackup($rootPath, $dbCfg, $cmsVersion);
                 $cnt->offsetSet('backup_created', true);
             } else if (!is_null($request->getParsedBodyParam('delete'))) {
-                $filename = $request->getParsedBodyParam('filename');
-                $path = $backupPath . '/' . $filename;
-                if (file_exists($path)) {
-                    unlink($path);
+                $filename = (string)$request->getParsedBodyParam('filename');
+                if (self::isBackupFile($rootPath, $filename)) {
+                    unlink($backupPath . '/' . $filename);
                     $cnt->offsetSet('backup_deleted', true);
                 }
             }
@@ -104,6 +105,18 @@ class BackupController extends AbstractController
         $sz = 'BKMGTP';
         $factor = floor((strlen($bytes) - 1) / 3);
         return sprintf("%.2f %sB", $bytes / pow(1024, $factor), @$sz[$factor ?: 0]);
+    }
+
+    /**
+     * Checks that $filename is one of the existing backups, so no other file can be downloaded or deleted
+     *
+     * @param string $rootPath
+     * @param string $filename
+     * @return bool
+     */
+    public static function isBackupFile(string $rootPath, string $filename): bool
+    {
+        return in_array($filename, array_column(self::getBackups($rootPath, false), 'filename'), true);
     }
 
     /**
