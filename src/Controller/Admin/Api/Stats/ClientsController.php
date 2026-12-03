@@ -17,6 +17,8 @@ use Slim\Http\Response;
  */
 class ClientsController extends AbstractController
 {
+    use DataTablesTrait;
+
     const NAME = 'admin-api-stats-clients';
     const PATTERN = '{admin_route}/api/stats/clients[/{option}]';
     const METHODS = ['GET'];
@@ -34,22 +36,20 @@ class ClientsController extends AbstractController
         $opt = $request->getAttribute('route')->getArgument('option');
         $stats = [];
 
-        $draw = $request->getQueryParam('draw');
-        $start = intval($request->getQueryParam('start'));
-        $length = intval($request->getQueryParam('length'));
-        $columns = $request->getQueryParam('columns');
-        $order = $request->getQueryParam('order')[0];
-
-        $orderCol = $columns[$order['column']]['data'];
-        $orderDir = $order['dir'];
+        $orderBy = $this->getOrderBy($request, [
+            'client_id' => '`client_id`',
+            'created_at' => '`created_at`',
+            'updated_at' => '`updated_at`'
+        ], 'client_id');
+        $limit = $this->getLimit($request);
 
         $recordsTotal = Client::countAll();
         if ($opt == 'real') {
             $recordsFiltered = Client::countWhere('`created_at` != `updated_at`');
-            $clients = Client::getWhere(sprintf('`created_at` != `updated_at` ORDER BY %s %s LIMIT %d, %d', $orderCol, $orderDir, $start, $length));
+            $clients = Client::getWhere(sprintf('`created_at` != `updated_at` ORDER BY %s %s', $orderBy, $limit));
         } else {
             $recordsFiltered = $recordsTotal;
-            $clients = Client::getWhere(sprintf('1 ORDER BY %s %s LIMIT %d, %d', $orderCol, $orderDir, $start, $length));
+            $clients = Client::getWhere(sprintf('1 ORDER BY %s %s', $orderBy, $limit));
         }
 
         $adminURL = $this->get('base_url') . $this->get('settings')['global']['admin_route'];
@@ -64,7 +64,7 @@ class ClientsController extends AbstractController
         }
 
         return $response->withJson([
-            'draw' => $draw,
+            'draw' => $this->getDraw($request),
             'data' => $stats,
             'recordsTotal' => $recordsTotal,
             'recordsFiltered' => $recordsFiltered
