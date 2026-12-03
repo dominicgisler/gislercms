@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# stop on the first error, so a failed sass build is not ignored
+set -eo pipefail
+
 cd public/css
 sass --silence-deprecation=mixed-decls,color-functions style.scss style.css
 minify --type=css style.css -o style.min.css

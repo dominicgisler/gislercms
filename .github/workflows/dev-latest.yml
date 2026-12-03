@@ -1,0 +1,40 @@
+name: dev-latest
+
+# Rebuilds the dev-latest pre-release from the current state of master.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Runs one after the other; a newer push waiting in line replaces an older one.
+concurrency:
+  group: dev-latest
+  cancel-in-progress: false
+
+jobs:
+  dev-latest:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/build
+
+      - name: Publish dev-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Remove the previous release and its tag (both are no-ops when missing),
+          # so the new tag is created on this commit.
+          gh release delete dev-latest --cleanup-tag --yes || true
+          gh api -X DELETE "repos/${GH_REPO}/git/refs/tags/dev-latest" > /dev/null 2>&1 || true
+
+          gh release create dev-latest gislercms.zip \
+            --title dev-latest \
+            --target "${GITHUB_SHA}" \
+            --prerelease \
+            --latest=false \
+            --generate-notes

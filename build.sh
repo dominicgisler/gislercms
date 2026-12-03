@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# stop on the first error, so a failed step never produces a package
+set -eo pipefail
+
 tempdir=dist
 
 if [[ -n "$1" ]]; then
@@ -9,6 +12,7 @@ else
 fi
 
 # prepare dist
+rm -f ${output}
 [[ -d ${tempdir} ]] && rm -rf ${tempdir}
 mkdir ${tempdir}
 mkdir ${tempdir}/cache
@@ -31,7 +35,7 @@ cp .htaccess ${tempdir}/.
 
 # remove folders which will be rebuilt with composer
 rm -rf ${tempdir}/public/css/webfonts
-rm ${tempdir}/config/local.php
+rm -f ${tempdir}/config/local.php
 
 # build composer
 cd ${tempdir}
@@ -41,7 +45,7 @@ rm composer.lock
 rm build_css.sh
 
 # zip package
-zip -r ${output} .
+zip -qr ${output} .
 mv ${output} ../.
 cd ..
 rm -rf ${tempdir}
