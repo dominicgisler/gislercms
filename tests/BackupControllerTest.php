@@ -37,4 +37,19 @@ final class BackupControllerTest extends TestCase
             array_map(fn($b) => [$b['version'], $b['timestamp']], $backups)
         );
     }
+
+    public function testIsBackupFileOnlyAcceptsExistingBackups(): void
+    {
+        $folder = $this->root . '/' . BackupController::BACKUP_FOLDER;
+        touch($folder . '/backup-v1.4.10-1700000300.zip');
+        touch($folder . '/notes.txt');
+        mkdir($this->root . '/config');
+        touch($this->root . '/config/local.php');
+
+        $this->assertTrue(BackupController::isBackupFile($this->root, 'backup-v1.4.10-1700000300.zip'));
+        $this->assertFalse(BackupController::isBackupFile($this->root, 'backup-v1.4.10-1700000301.zip'));
+        $this->assertFalse(BackupController::isBackupFile($this->root, 'notes.txt'));
+        $this->assertFalse(BackupController::isBackupFile($this->root, '../config/local.php'));
+        $this->assertFalse(BackupController::isBackupFile($this->root, ''));
+    }
 }

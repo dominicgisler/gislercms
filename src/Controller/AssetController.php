@@ -2,6 +2,7 @@
 
 namespace GislerCMS\Controller;
 
+use GislerCMS\Helper\FileSystemHelper;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Slim\Http\Request;
@@ -44,13 +45,14 @@ class AssetController extends AbstractController
             );
         }
 
-        $asset = str_replace('assets/', '', $asset);
+        $asset = preg_replace('#^assets/#', '', $asset);
         if (!in_array($asset, self::HIDDEN_ASSETS)) {
             $tplPaths = $this->get('settings')['renderer']['template_paths'];
             foreach ($tplPaths as $path) {
                 $path = sprintf($path, $this->get('settings')['theme']['name']);
-                $file = sprintf('%s/assets/%s', $path, $asset);
-                if (file_exists($file)) {
+                // only files inside the assets folder of a template path are delivered
+                $file = FileSystemHelper::joinInside($path . '/assets', $asset);
+                if (!is_null($file) && is_file($file)) {
                     $ext = pathinfo($file)['extension'] ?: '';
                     $ctype = mime_content_type($file);
                     if (isset(self::MIME_TYPES[$ext])) {

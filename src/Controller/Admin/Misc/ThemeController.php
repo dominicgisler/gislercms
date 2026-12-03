@@ -8,6 +8,7 @@ use GislerCMS\Helper\FileSystemHelper;
 use GislerCMS\Model\Config;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use Psr\Http\Message\UploadedFileInterface;
 use Slim\Http\Request;
 use Slim\Http\Response;
 use ZipArchive;
@@ -43,17 +44,19 @@ class ThemeController extends AbstractController
         $current = $this->get('settings')['theme']['name'];
         $nodelete = [self::DEFAULT];
         $nodelete[] = $current;
+        // select and delete only accept the name of an installed theme
+        $installed = self::getInstalledThemes($path);
 
         if ($request->isPost()) {
             if (!is_null($request->getParsedBodyParam('upload'))) {
                 $msg = 'upload_error';
-                $upload = $request->getUploadedFiles()['new_theme'];
+                $upload = $request->getUploadedFiles()['new_theme'] ?? null;
                 $overwrite = boolval($request->getParsedBodyParam('overwrite'));
-                if (in_array($upload->getClientMediaType(), ['application/zip', 'application/x-zip-compressed'])) {
-                    $zipPath = $path . '/' . $upload->getClientFilename();
-                    $info = pathinfo($zipPath);
+                $name = $upload instanceof UploadedFileInterface ? self::getThemeName((string)$upload->getClientFilename()) : null;
+                if (!is_null($name) && $upload->getError() === UPLOAD_ERR_OK
+                    && in_array($upload->getClientMediaType(), ['application/zip', 'application/x-zip-compressed'])) {
+                    $zipPath = $path . '/' . $name . '.zip';
                     $upload->moveTo($zipPath);
-                    $name = $info['filename'];
 
                     $themePath = $path . '/' . $name;
                     if ($name != self::DEFAULT && (!file_exists($themePath) || $overwrite)) {
@@ -70,7 +73,7 @@ class ThemeController extends AbstractController
                 }
             } else if (!is_null($request->getParsedBodyParam('select'))) {
                 $theme = $request->getParsedBodyParam('select');
-                if (is_dir($path . '/' . $theme)) {
+                if (in_array($theme, $installed, true)) {
                     $config = Config::getConfig('theme', 'name');
                     $config->setValue($theme);
                     $res = $config->save();
@@ -90,7 +93,7 @@ class ThemeController extends AbstractController
                 }
             } else if (!is_null($request->getParsedBodyParam('delete'))) {
                 $theme = $request->getParsedBodyParam('delete');
-                if (!in_array($theme, $nodelete)) {
+                if (in_array($theme, $installed, true) && !in_array($theme, $nodelete, true)) {
                     FileSystemHelper::remove($path . '/' . $theme);
                     $msg = 'delete_success';
                 } else {
@@ -128,5 +131,27 @@ class ThemeController extends AbstractController
             'current' => $current,
             'message' => $msg
         ]);
+    }
+
+    /**
+     * @param string $path
+     * @return string[] names of the theme folders in $path
+     */
+    public static function getInstalledThemes(string $path): array
+    {
+        return array_values(array_map('basename', array_filter(glob($path . '/*') ?: [], 'is_dir')));
+    }
+
+    /**
+     * Derives the theme name from the name of an uploaded zip file, e.g. "my-theme.zip" -> "my-theme"
+     *
+     * @param string $filename
+     * @return string|null null if the name contains anything else than letters, digits, ".", "-" and "_"
+     *                     or does not start with a letter, digit, "-" or "_" (excludes "." and "..")
+     */
+    public static function getThemeName(string $filename): ?string
+    {
+        $name = pathinfo(basename(str_replace('\\', '/', $filename)), PATHINFO_FILENAME);
+        return preg_match('/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/', $name) ? $name : null;
     }
 }
