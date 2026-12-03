@@ -39,7 +39,7 @@ rm -f ${tempdir}/config/local.php
 
 # build composer
 cd ${tempdir}
-composer install
+composer install --no-dev
 rm composer.json
 rm composer.lock
 rm build_css.sh
