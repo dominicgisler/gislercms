@@ -64,8 +64,8 @@ class WidgetTranslation extends DbModel
      */
     public function __construct(
         int      $widgetTranslationId = 0,
-        Widget   $widget = null,
-        Language $language = null,
+        ?Widget   $widget = null,
+        ?Language $language = null,
         string   $content = '',
         bool     $enabled = false,
         string   $createdAt = '',

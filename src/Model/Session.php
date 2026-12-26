@@ -76,7 +76,7 @@ class Session extends DbModel
      */
     public function __construct(
         int    $sessionId = 0,
-        Client $client = null,
+        ?Client $client = null,
         string $uuid = '',
         string $ip = '',
         string $platform = '',

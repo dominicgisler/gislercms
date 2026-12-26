@@ -20,7 +20,7 @@ The demo will be reset to the latest release every hour.
 
 ## Global requirements
 
-- PHP 8.3
+- PHP 8.5 or newer
 - PDO
 - MySQL or MariaDB
 - Some kind of webserver

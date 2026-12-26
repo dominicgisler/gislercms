@@ -105,7 +105,7 @@ class PageTranslationHistory extends DbModel
      */
     public function __construct(
         int             $pageTranslationHistoryId = 0,
-        PageTranslation $pageTranslation = null,
+        ?PageTranslation $pageTranslation = null,
         string          $name = '',
         string          $title = '',
         string          $content = '',
@@ -115,7 +115,7 @@ class PageTranslationHistory extends DbModel
         string          $metaCopyright = '',
         string          $metaImage = '',
         bool            $enabled = false,
-        User            $user = null,
+        ?User            $user = null,
         string          $createdAt = '',
         string          $updatedAt = ''
     )

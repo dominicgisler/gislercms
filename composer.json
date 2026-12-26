@@ -17,7 +17,7 @@
     }
   ],
   "require": {
-    "php": ">=8.3",
+    "php": ">=8.5",
     "ext-pdo": "*",
     "ext-curl": "*",
     "ext-intl": "*",
@@ -66,5 +66,10 @@
     "phpunit/phpunit": "^13.4",
     "symfony/panther": "^2.0",
     "dbrekelmans/bdi": "^1.0"
+  },
+  "config": {
+    "platform": {
+      "php": "8.5.0"
+    }
   }
 }

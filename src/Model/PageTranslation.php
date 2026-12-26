@@ -107,8 +107,8 @@ class PageTranslation extends DbModel
      */
     public function __construct(
         int      $pageTranslationId = 0,
-        Page     $page = null,
-        Language $language = null,
+        ?Page     $page = null,
+        ?Language $language = null,
         string   $name = '',
         string   $title = '',
         string   $content = '',

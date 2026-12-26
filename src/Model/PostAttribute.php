@@ -57,7 +57,7 @@ class PostAttribute extends DbModel
      */
     public function __construct(
         int    $postAttributeId = 0,
-        Post   $post = null,
+        ?Post   $post = null,
         string $name = '',
         string $value = '',
         string $createdAt = '',
