@@ -56,7 +56,7 @@ class ManageController extends AbstractController
                 }
 
                 $cfg = json_decode($mod->getConfig(), true);
-                /** @var AbstractModuleController $cont */
+                /** @var class-string<AbstractModuleController> $cont */
                 $cont = '\\GislerCMS\\Controller\\Module\\' . $mod->getController();
                 $manageCont = $cont::getManageController();
                 /** @var Manage\AbstractController $manageCont */

@@ -37,7 +37,7 @@ class ModuleControllerExists extends AbstractValidator
         $conts = [];
         foreach (glob(__DIR__ . '/../Controller/Module/*.php') as $file) {
             $class = basename($file, '.php');
-            /** @var AbstractModuleController $cont */
+            /** @var class-string<AbstractModuleController> $cont */
             $cont = '\\GislerCMS\\Controller\\Module\\' . $class;
             if (is_subclass_of($cont, AbstractModuleController::class)) {
                 $conts[$class] = json_encode($cont::getExampleConfig(), JSON_PRETTY_PRINT);

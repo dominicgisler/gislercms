@@ -65,7 +65,8 @@
   "require-dev": {
     "phpunit/phpunit": "^13.4",
     "symfony/panther": "^2.0",
-    "dbrekelmans/bdi": "^1.0"
+    "dbrekelmans/bdi": "^1.0",
+    "phpstan/phpstan": "^2.1"
   },
   "config": {
     "platform": {

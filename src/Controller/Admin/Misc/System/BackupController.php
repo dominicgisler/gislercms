@@ -177,7 +177,7 @@ class BackupController extends AbstractController
         $zip = new ZipArchive();
         $zip->open(sprintf(self::BACKUP_FILE, $backupPath, $cmsVersion, time()), ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
-        /** @var SplFileInfo[] $files */
+        /** @var iterable<SplFileInfo> $files */
         $files = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($rootPath),
             RecursiveIteratorIterator::LEAVES_ONLY

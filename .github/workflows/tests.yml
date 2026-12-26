@@ -1,0 +1,94 @@
+name: tests
+
+# Checks every pull request and every push to master.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces the running checks.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: intl, zip, gd, pdo_mysql, curl, fileinfo
+          tools: composer
+          coverage: none
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Check PHP syntax
+        shell: bash
+        run: |
+          find config public/index.php src tests -name '*.php' -print0 \
+            | xargs -0 -n1 -P4 php -l \
+            | { grep -v '^No syntax errors' || true; }
+
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Unit tests
+        run: vendor/bin/phpunit --exclude-filter SetupTest tests
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:lts
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+          MARIADB_USER: gcms_user
+          MARIADB_PASSWORD: gcms_pass
+          MARIADB_DATABASE: gcms_data
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # compiles the css for the tests and shows that the release package can be built
+      - uses: ./.github/actions/build
+
+      - name: Install dev dependencies
+        run: composer install --no-interaction --no-progress
+
+      # the tests use the host names of docker-compose.yml
+      - name: Start the site
+        run: |
+          echo '127.0.0.1 gislercms mariadb-test' | sudo tee -a /etc/hosts
+          sudo sysctl -q -w net.ipv4.ip_unprivileged_port_start=80
+          PHP_CLI_SERVER_WORKERS=4 php -d display_errors=0 -d log_errors=1 -S gislercms:80 -t public > "${RUNNER_TEMP}/php.log" 2>&1 &
+          curl --silent --show-error --fail --retry 10 --retry-connrefused --output /dev/null http://gislercms/admin/setup
+
+      - name: Browser tests
+        run: |
+          vendor/bin/bdi detect drivers
+          vendor/bin/phpunit --testdox tests/SetupTest.php
+
+      - name: Show PHP errors
+        if: failure()
+        run: grep -E 'PHP (Fatal|Parse|Warning)|Uncaught' "${RUNNER_TEMP}/php.log" | sort | uniq -c | tail -50 || true

@@ -35,7 +35,7 @@ class LoginMiddleware
 
     /**
      * @param Request|ServerRequestInterface $request PSR7 request
-     * @param Response|ResponseInterface $response PSR7 response
+     * @param Response $response PSR7 response
      * @param callable $next Next middleware
      *
      * @return ResponseInterface|Response
@@ -43,7 +43,7 @@ class LoginMiddleware
      * @throws NotFoundExceptionInterface
      * @throws Exception
      */
-    public function __invoke(Request|ServerRequestInterface $request, Response|ResponseInterface $response, callable $next): Response|ResponseInterface
+    public function __invoke(Request|ServerRequestInterface $request, Response $response, callable $next): Response|ResponseInterface
     {
         $cont = SessionHelper::getContainer();
 
