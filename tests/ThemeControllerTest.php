@@ -2,6 +2,7 @@
 
 use GislerCMS\Controller\Admin\Misc\ThemeController;
 use GislerCMS\Helper\FileSystemHelper;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ThemeControllerTest extends TestCase
@@ -33,9 +34,7 @@ final class ThemeControllerTest extends TestCase
         $this->assertSame('my-theme', ThemeController::getThemeName('C:\\Users\\me\\my-theme.zip'));
     }
 
-    /**
-     * @dataProvider invalidFilenames
-     */
+    #[DataProvider('invalidFilenames')]
     public function testGetThemeNameRejectsUnsafeNames(string $filename): void
     {
         $this->assertNull(ThemeController::getThemeName($filename));
