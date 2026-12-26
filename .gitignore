@@ -3,6 +3,8 @@
 !/logs/README.md
 /.idea/
 /config/local.php
+/config/local.php.bak
+/config/custom.php
 /public/js/**/bootstrap*
 /public/js/**/jquery*
 /public/js/**/*.min.js

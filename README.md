@@ -73,8 +73,6 @@ Release packages are built by GitHub Actions (`.github/workflows`):
 - Every push to `master` rebuilds the `dev-latest` pre-release.
 - Publishing a release on GitHub with a tag like `v1.2.3` builds `gislercms.zip` from that tag and attaches it to the release.
 
-`make release version=v1.2.3` builds the same package locally without publishing it.
-
 ## Custom theme
 
 To create custom themes for this CMS you can use the [gislercms-theme](https://github.com/dominicgisler/gislercms-theme) repo to have an example.
