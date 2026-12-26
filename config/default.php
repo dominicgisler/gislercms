@@ -28,7 +28,7 @@ return [
         'logger' => [
             'name' => 'gislercms',
             'path' => __DIR__ . '/../logs/app.log',
-            'level' => \Monolog\Logger::DEBUG,
+            'level' => \Monolog\Level::Debug,
         ],
 
         'database' => [

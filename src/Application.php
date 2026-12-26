@@ -19,7 +19,7 @@ use PDOException;
 use Slim\App;
 use Slim\Views\Twig;
 use Slim\Views\TwigExtension;
-use Laminas\Config\Config;
+use Laminas\Stdlib\ArrayUtils;
 use Throwable;
 
 /**
@@ -70,14 +70,13 @@ class Application
             __DIR__ . '/../config/local.php'
         ];
 
-        $config = new Config([]);
+        $cfg = [];
         foreach ($configPaths as $configPath) {
             foreach (glob($configPath) as $filename) {
-                $config->merge(new Config(include $filename));
+                $cfg = ArrayUtils::merge($cfg, include $filename);
             }
         }
 
-        $cfg = $config->toArray();
         if (isset($cfg['settings']['database'])) {
             try {
                 $db = $cfg['settings']['database'];
