@@ -85,7 +85,7 @@ class Post extends DbModel
         string   $name = '',
         bool     $enabled = true,
         bool     $trash = false,
-        Language $language = null,
+        ?Language $language = null,
         string   $publishAt = '',
         array    $categories = [],
         array    $attributes = [],

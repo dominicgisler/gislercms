@@ -48,7 +48,6 @@ class TwigGoogleReviews extends AbstractExtension
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
         $result = curl_exec($ch);
-        curl_close($ch);
         $pattern = '/window\.APP_INITIALIZATION_STATE(.*);window\.APP_FLAGS=/ms';
         $reviews = [];
         if (preg_match($pattern, $result, $match)) {

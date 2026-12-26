@@ -63,10 +63,10 @@ class WidgetTranslationHistory extends DbModel
      */
     public function __construct(
         int               $widgetTranslationHistoryId = 0,
-        WidgetTranslation $widgetTranslation = null,
+        ?WidgetTranslation $widgetTranslation = null,
         string            $content = '',
         bool              $enabled = false,
-        User              $user = null,
+        ?User              $user = null,
         string            $createdAt = '',
         string            $updatedAt = ''
     )

@@ -105,8 +105,8 @@ class PostTranslation extends DbModel
      */
     public function __construct(
         int      $postTranslationId = 0,
-        Post     $post = null,
-        Language $language = null,
+        ?Post     $post = null,
+        ?Language $language = null,
         string   $name = '',
         string   $title = '',
         string   $content = '',

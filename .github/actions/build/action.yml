@@ -13,7 +13,7 @@ runs:
     - name: Set up PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.3'
+        php-version: '8.5'
         extensions: intl, zip, gd, pdo_mysql, curl, fileinfo
         tools: composer
         coverage: none
@@ -28,7 +28,8 @@ runs:
       run: |
         sudo apt-get update -qq
         sudo apt-get install -y -qq minify zip
-        npm install -g sass
+        # sass 2 does not compile the bootstrap scss files
+        npm install -g sass@1
 
     - name: Set version
       if: inputs.version != 'dev-latest'

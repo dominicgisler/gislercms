@@ -64,10 +64,10 @@ class Visit extends DbModel
      */
     public function __construct(
         int             $visitId = 0,
-        PageTranslation $pageTranslation = null,
+        ?PageTranslation $pageTranslation = null,
         string          $arguments = '',
-        Redirect        $redirect = null,
-        Session         $session = null,
+        ?Redirect        $redirect = null,
+        ?Session         $session = null,
         string          $createdAt = '',
         string          $updatedAt = ''
     )
