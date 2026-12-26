@@ -4,7 +4,6 @@ namespace GislerCMS\Controller\Admin\Misc;
 
 use Exception;
 use GislerCMS\Controller\Admin\AbstractController;
-use GislerCMS\Model\DbModel;
 use GislerCMS\Model\Page;
 use GislerCMS\Model\Post;
 use GislerCMS\Model\Widget;
@@ -59,12 +58,11 @@ class TrashController extends AbstractController
     /**
      * @param array|null $elems
      * @param string $method
-     * @param string $class
+     * @param class-string<Page|Post|Widget> $class
      * @return void
      */
     private function handleElements(?array $elems, string $method, string $class): void
     {
-        /** @var DbModel $class */
         foreach ($elems as $key => $val) {
             if ($val) {
                 $elem = $class::get($key);

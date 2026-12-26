@@ -1,0 +1,7 @@
+parameters:
+    level: 3
+    paths:
+        - config
+        - public/index.php
+        - src
+        - tests

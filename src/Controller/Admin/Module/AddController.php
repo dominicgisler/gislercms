@@ -69,7 +69,7 @@ class AddController extends AbstractController
                     $mod->setController($data['controller']);
                     $mod->setEnabled(true);
 
-                    /** @var AbstractModuleController $cont */
+                    /** @var class-string<AbstractModuleController> $cont */
                     $cont = '\\GislerCMS\\Controller\\Module\\' . $data['controller'];
                     $mod->setConfig(json_encode($cont::getExampleConfig(), JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
 
