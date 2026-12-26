@@ -90,11 +90,13 @@ return [
                 \GislerCMS\Controller\Admin\Module\AddController::class,
                 \GislerCMS\Controller\Admin\Module\ListController::class,
                 \GislerCMS\Controller\Admin\Module\ManageController::class,
+                \GislerCMS\Controller\Admin\Module\ContactMessageController::class,
                 \GislerCMS\Controller\Admin\Redirect\ListController::class,
                 \GislerCMS\Controller\Admin\Redirect\EditController::class,
                 \GislerCMS\Controller\Admin\Api\Stats\ClientsController::class,
                 \GislerCMS\Controller\Admin\Api\Stats\VisitsController::class,
-                \GislerCMS\Controller\Admin\Api\Stats\SessionsController::class
+                \GislerCMS\Controller\Admin\Api\Stats\SessionsController::class,
+                \GislerCMS\Controller\Admin\Api\Module\ContactMessagesController::class
             ],
             'require_nologin' => [
                 \GislerCMS\Controller\Admin\Auth\LoginController::class,

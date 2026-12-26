@@ -3,9 +3,11 @@
 namespace GislerCMS\Controller\Module;
 
 use GislerCMS\Controller\Admin\Module\Manage\ContactController;
+use GislerCMS\Model\ContactMessage;
 use GislerCMS\Model\Mailer;
 use PHPMailer\PHPMailer\Exception;
 use Slim\Http\Request;
+use Throwable;
 use Twig\Error\LoaderError;
 use Laminas\InputFilter\Factory;
 use Laminas\InputFilter\InputFilterInterface;
@@ -49,6 +51,10 @@ class ContactModuleController extends AbstractModuleController
             'name' => 'name'
         ],
         'subject' => 'Anfrage',
+        'storage' => [
+            'enable' => false,
+            'retention_days' => 180
+        ],
         'elements' => [
             'name' => [
                 'label' => 'Name',
@@ -223,6 +229,9 @@ class ContactModuleController extends AbstractModuleController
         }
         $html = '';
         if (empty($errors)) {
+            // store the message first, so it is not lost if sending the email fails or gets interrupted
+            $stored = $this->storeMessage($elems, $postData);
+
             $from = $this->config['from'];
             $to = $this->config['to'];
             $subject = $this->config['subject'];
@@ -254,7 +263,12 @@ class ContactModuleController extends AbstractModuleController
                 $mailer->addReplyTo($replyMail, $replyName);
             }
 
-            if ($mailer->send()) {
+            $sent = $mailer->send();
+            if ($sent && !is_null($stored)) {
+                $this->markAsSent($stored);
+            }
+
+            if ($sent || !is_null($stored)) {
                 $postData = [];
                 $msg = [
                     'class' => 'success',
@@ -274,6 +288,101 @@ class ContactModuleController extends AbstractModuleController
         }
         $html .= $this->getForm($elems, $postData, $errors, $msg);
         return $html;
+    }
+
+    /**
+     * Stores the message if this is enabled. An error is only logged, so that the email is sent anyway.
+     *
+     * @param array $elems
+     * @param array $values
+     * @return ContactMessage|null null if the message was not stored
+     */
+    private function storeMessage(array $elems, array $values): ?ContactMessage
+    {
+        if (!self::isStorageEnabled($this->config)) {
+            return null;
+        }
+
+        $moduleId = $this->module->getModuleId();
+        try {
+            // sites without a cronjob also have to get rid of old messages
+            ContactMessage::deleteExpired($moduleId, self::getRetentionDays($this->config));
+        } catch (Throwable $e) {
+            error_log('GislerCMS could not delete expired contact messages: ' . $e->getMessage());
+        }
+
+        try {
+            $message = new ContactMessage();
+            $message->setModuleId($moduleId);
+            $message->setFields(self::getMessageFields($elems, $values));
+            return $message->save();
+        } catch (Throwable $e) {
+            error_log('GislerCMS could not store a contact message: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * @param ContactMessage $message
+     * @return void
+     */
+    private function markAsSent(ContactMessage $message): void
+    {
+        try {
+            $message->setEmailSent(true);
+            $message->save();
+        } catch (Throwable $e) {
+            error_log('GislerCMS could not update a contact message: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * @param array $config
+     * @return bool
+     */
+    public static function isStorageEnabled(array $config): bool
+    {
+        return !empty($config['storage']['enable']);
+    }
+
+    /**
+     * @param array $config
+     * @return int 0 if the messages are kept indefinitely
+     */
+    public static function getRetentionDays(array $config): int
+    {
+        $days = $config['storage']['retention_days'] ?? 0;
+        return is_numeric($days) ? max(0, intval($days)) : 0;
+    }
+
+    /**
+     * Builds the fields to store. They contain everything needed to show the message,
+     * because the elements can be changed or removed later.
+     *
+     * @param array $elems elements of the module config
+     * @param array $values filtered values, only contains inputs
+     * @return array list of fields with the keys name, label, type and value
+     */
+    public static function getMessageFields(array $elems, array $values): array
+    {
+        $fields = [];
+        foreach ($values as $key => $value) {
+            $elem = $elems[$key];
+            $options = is_array($elem['options'] ?? null) ? $elem['options'] : [];
+            $selected = [];
+            foreach (is_array($value) ? $value : [$value] as $val) {
+                if (is_scalar($val)) {
+                    $selected[] = $options[$val] ?? $val;
+                }
+            }
+            $fields[] = [
+                'name' => (string)$key,
+                'label' => !empty($elem['label']) ? $elem['label'] : (string)$key,
+                'type' => $elem['type'],
+                'value' => implode(', ', $selected)
+            ];
+        }
+        return $fields;
     }
 
     /**

@@ -114,7 +114,7 @@ abstract class DbModel
                         if (!empty($mod->getController()) && is_array($cfg)) {
                             $cont = '\\GislerCMS\\Controller\\Module\\' . $mod->getController();
                             if (class_exists($cont) && is_subclass_of($cont, AbstractModuleController::class)) {
-                                $class = new $cont($cfg, $view);
+                                $class = new $cont($cfg, $view, $mod);
                                 $res = $class->execute($request);
                             }
                         }

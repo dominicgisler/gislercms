@@ -3,6 +3,7 @@
 use Facebook\WebDriver\Exception\NoSuchElementException;
 use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\WebDriverBy;
+use GislerCMS\Controller\Module\ContactModuleController;
 use PHPUnit\Framework\Attributes\Depends;
 use Symfony\Component\Panther\Client;
 
@@ -87,12 +88,121 @@ final class SetupTest extends AbstractTestCase
     }
 
     /**
+     * The mail server of the module is not reachable, so every email fails
+     *
      * @param Client $client
      * @return void
+     * @throws NoSuchElementException
+     * @throws TimeoutException
+     */
+    #[Depends('testCanLogin')]
+    public function testContactMessagesAreStored(Client $client): void
+    {
+        $pdo = new PDO('mysql:host=mariadb-test;dbname=gcms_data;charset=utf8mb4', 'gcms_user', 'gcms_pass');
+        $count = fn(string $where = '1') => (int)$pdo->query('SELECT COUNT(*) FROM `cms__contact_message` WHERE ' . $where)->fetchColumn();
+
+        // a config from before messages could be stored
+        $config = ContactModuleController::getExampleConfig();
+        unset($config['storage'], $config['elements']['recaptcha']);
+        $config['mailer'] = ['smtp' => true, 'host' => '127.0.0.1', 'port' => 1, 'smtpauth' => false, 'username' => '', 'password' => '', 'smtpsecure' => ''];
+        $pdo->prepare("INSERT INTO `cms__module` (`name`, `controller`, `config`) VALUES ('contact', 'ContactModuleController', ?)")
+            ->execute([json_encode($config)]);
+        $moduleId = (int)$pdo->lastInsertId();
+        $pdo->exec("UPDATE `cms__page_translation` SET `content` = CONCAT(`content`, '<pre class=\"module\">contact</pre>')");
+
+        $this->submitContactForm($client);
+        $client->waitForVisibility('main .alert-danger');
+        $this->assertSame(0, $count());
+
+        // DataTables shows a browser alert if the request fails, which stops the test here
+        $moduleUrl = $this->url . '/admin/module/' . $moduleId;
+        $client->request('GET', $moduleUrl);
+        $client->waitForElementToContain('#contact-messages tbody', 'No data available in table');
+
+        $config['storage'] = ['enable' => true, 'retention_days' => 30];
+        $pdo->prepare('UPDATE `cms__module` SET `config` = ? WHERE `module_id` = ?')->execute([json_encode($config), $moduleId]);
+        foreach ([29, 31] as $days) {
+            $pdo->exec("INSERT INTO `cms__contact_message` (`fk_module_id`, `input`, `created_at`) VALUES ($moduleId, '[]', NOW() - INTERVAL $days DAY)");
+        }
+
+        // the visitor sees the success message, because the request is not lost
+        $this->submitContactForm($client);
+        $client->waitForVisibility('main .alert-success');
+        $this->assertSame(2, $count());
+        $this->assertSame(1, $count('`email_sent` = 0 AND `is_read` = 0 AND `created_at` > NOW() - INTERVAL 1 DAY'));
+
+        // later changes of the form do not affect stored messages
+        $config['elements']['message']['label'] = 'Changed label';
+        $pdo->prepare('UPDATE `cms__module` SET `config` = ? WHERE `module_id` = ?')->execute([json_encode($config), $moduleId]);
+
+        // the newest message is on top
+        $client->request('GET', $moduleUrl);
+        $crawler = $client->waitForVisibility('#contact-messages tbody .badge');
+        $row = $crawler->findElement(WebDriverBy::cssSelector('#contact-messages tbody tr:first-child'));
+        $this->assertStringContainsString('Erika <b>Muster</b>', $row->getText());
+        $this->assertCount(1, $row->findElements(WebDriverBy::cssSelector('.bg-danger')));
+        $this->assertStringContainsString('fw-bold', $row->getAttribute('class'));
+        $messageUrl = $row->findElement(WebDriverBy::cssSelector('a'))->getAttribute('href');
+
+        $client->request('GET', $messageUrl);
+        $crawler = $client->waitForVisibility('#contact-message-fields');
+        $text = $crawler->findElement(WebDriverBy::cssSelector('#contact-message-fields'))->getText();
+        foreach (['Name Erika <b>Muster</b>', 'E-Mail erika@example.com', 'Dropdooown Auswahl 2', 'Nachricht Grüsse aus Bern 👋'] as $field) {
+            $this->assertStringContainsString($field, $text);
+        }
+        $this->assertStringNotContainsString('Ein Zwischentitel', $text);
+        $this->assertSame(1, $count('`is_read` = 1'));
+
+        // nothing is deleted without the confirmation
+        $client->request('GET', $moduleUrl);
+        $client->waitForVisibility('#contact-messages tbody .badge');
+        $client->executeScript('document.querySelector("#contact-messages tbody tr:first-child .text-danger").click();');
+        $crawler = $client->waitForVisibility('#confirmDeleteMessage button[name=delete]');
+        $this->assertSame(2, $count());
+        $crawler->findElement(WebDriverBy::cssSelector('#confirmDeleteMessage button[name=delete]'))->click();
+        $client->waitForVisibility('main .alert-success');
+        $this->assertSame(1, $count());
+        $this->assertSame(0, $count('`is_read` = 1'));
+
+        // the messages are deleted together with the module
+        $client->executeScript('document.querySelector("[data-bs-target=\'#confirmDelete\']").click();');
+        $crawler = $client->waitForVisibility('#confirmDelete button[name=delete]');
+        $crawler->findElement(WebDriverBy::cssSelector('#confirmDelete button[name=delete]'))->click();
+        $client->waitForVisibility('main .alert-success');
+        $this->assertSame(0, $count());
+    }
+
+    /**
+     * @param Client $client
+     * @return void
+     * @throws NoSuchElementException
+     * @throws TimeoutException
+     */
+    private function submitContactForm(Client $client): void
+    {
+        $client->request('GET', $this->url);
+        $crawler = $client->waitForVisibility('form [name=message]');
+        $crawler->findElement(WebDriverBy::cssSelector('[name=name]'))->sendKeys('Erika <b>Muster</b>');
+        $crawler->findElement(WebDriverBy::cssSelector('[name=email]'))->sendKeys('erika@example.com');
+        // chromedriver cannot type emojis
+        $client->executeScript('
+            document.querySelector("[name=dropdown]").value = "drop2";
+            document.querySelector("[name=message]").value = "Grüsse aus Bern 👋";
+            document.querySelector("[name=send]").click();
+        ');
+    }
+
+    /**
+     * @param Client $client
+     * @return void
+     * @throws NoSuchElementException
+     * @throws TimeoutException
      */
     #[Depends('testCanLogin')]
     public function testDashboardShowsCharts(Client $client): void
     {
+        $client->request('GET', $this->url . '/admin');
+        $client->waitForVisibility('#year-tab');
         $client->executeScript('window.jsErrors = []; window.addEventListener("error", e => window.jsErrors.push(e.message));');
 
         // the second round opens tabs that already have a chart

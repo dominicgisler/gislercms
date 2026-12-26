@@ -50,7 +50,7 @@ return [
                         'count' => '{widgets_count}'
                     ],
                     [
-                        'route' => ['admin-module-list', 'admin-module-add', 'admin-module-manage'],
+                        'route' => ['admin-module-list', 'admin-module-add', 'admin-module-manage', 'admin-module-contact-message'],
                         'label' => 'Module',
                         'icon' => 'fa-code',
                         'href' => '{admin_url}/module/list',

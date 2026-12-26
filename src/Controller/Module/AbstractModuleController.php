@@ -3,6 +3,7 @@
 namespace GislerCMS\Controller\Module;
 
 use GislerCMS\Controller\Admin\Module\Manage\AbstractController;
+use GislerCMS\Model\Module;
 use Slim\Http\Request;
 use Slim\Views\Twig;
 use Twig\Error\LoaderError;
@@ -24,6 +25,11 @@ abstract class AbstractModuleController
     protected Twig $view;
 
     /**
+     * @var Module
+     */
+    protected Module $module;
+
+    /**
      * @var array
      */
     protected static array $exampleConfig = [];
@@ -36,11 +42,13 @@ abstract class AbstractModuleController
     /**
      * @param array $config
      * @param Twig $view
+     * @param Module $module
      */
-    public function __construct(array $config, Twig $view)
+    public function __construct(array $config, Twig $view, Module $module = new Module())
     {
         $this->config = $config;
         $this->view = $view;
+        $this->module = $module;
     }
 
     /**

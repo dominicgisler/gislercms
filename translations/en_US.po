@@ -1790,3 +1790,83 @@ msgstr "These changes may be incomplete and/or error-prone."
 
 msgid "Download erlauben"
 msgstr "Allow download"
+
+#: templates/trans-keys.twig
+msgid "Struktur der Kontaktnachrichten-Tabelle"
+msgstr "Structure of the contact messages table"
+
+#: templates/trans-keys.twig
+msgid "Gelesen"
+msgstr "Read"
+
+#: templates/trans-keys.twig
+msgid "Ungelesen"
+msgstr "Unread"
+
+#: templates/admin/module/contact-message.twig
+msgid "Gesendet"
+msgstr "Sent"
+
+#: templates/admin/module/contact-message.twig
+msgid "Nicht gesendet"
+msgstr "Not sent"
+
+#: templates/admin/module/contact-message.twig
+msgid "Nachricht vom %s"
+msgstr "Message from %s"
+
+#: templates/admin/module/contact-message.twig
+msgid "Modul"
+msgstr "Module"
+
+#: templates/admin/module/contact-message.twig
+msgid "Ja"
+msgstr "Yes"
+
+#: templates/admin/module/contact-message.twig
+msgid "Nein"
+msgstr "No"
+
+#: templates/admin/module/contact-message.twig
+msgid "Nachricht löschen"
+msgstr "Delete message"
+
+#: templates/admin/module/contact-message.twig
+msgid "Möchtest du die Nachricht wirklich unwiderruflich löschen?"
+msgstr "Do you really want to delete the message irrevocably?"
+
+#: templates/admin/module/contact-message.twig
+msgid "Ja, Nachricht löschen"
+msgstr "Yes, delete message"
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Nachrichten"
+msgstr "Messages"
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Die Nachricht wurde erfolgreich gelöscht."
+msgstr "The message was successfully deleted."
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Die gewünschte Nachricht wurde nicht gefunden."
+msgstr "The requested message was not found."
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Neue Nachrichten werden gespeichert."
+msgstr "New messages are stored."
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Neue Nachrichten werden nur per E-Mail versendet. Um sie auch hier zu speichern, ergänze die Konfiguration mit:"
+msgstr "New messages are only sent by email. To store them here as well, add this to the configuration:"
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Gespeicherte Nachrichten werden nach %d Tagen automatisch gelöscht."
+msgstr "Stored messages are automatically deleted after %d days."
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Gespeicherte Nachrichten werden unbegrenzt aufbewahrt."
+msgstr "Stored messages are kept indefinitely."
+
+#: templates/admin/module/contact-message.twig
+msgid "E-Mail-Versand"
+msgstr "Email delivery"
