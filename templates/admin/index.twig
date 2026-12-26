@@ -208,10 +208,14 @@
 
 {% block scripts %}
     {{ parent() }}
-    <script src="{{ base_url() }}/js/Chart.min.js"></script>
+    <script src="{{ base_url() }}/js/chart.umd.min.js"></script>
     <script>
         $('a[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
             var ctx = $('#' + $(e.target).attr('id') + '-content').find('canvas');
+            // a canvas can only hold one chart, keep it when the tab is opened again
+            if (Chart.getChart(ctx[0])) {
+                return;
+            }
             new Chart(ctx, {
                 type: 'line',
                 data: {
@@ -220,7 +224,7 @@
                         {
                             label: '{{ 'Neue Besucher'|trans }}',
                             data: ctx.data('counts').clients,
-                            lineTension: 0,
+                            tension: 0,
                             backgroundColor: '#007bff',
                             borderColor: '#007bff',
                             borderWidth: 2,
@@ -229,7 +233,7 @@
                         {
                             label: '{{ 'Besuche'|trans }}',
                             data: ctx.data('counts').sessions,
-                            lineTension: 0,
+                            tension: 0,
                             backgroundColor: '#17a2b8',
                             borderColor: '#17a2b8',
                             borderWidth: 2,
@@ -238,7 +242,7 @@
                         {
                             label: '{{ 'Aufrufe'|trans }}',
                             data: ctx.data('counts').visits,
-                            lineTension: 0,
+                            tension: 0,
                             backgroundColor: '#6c757d',
                             borderColor: '#6c757d',
                             borderWidth: 2,
@@ -247,9 +251,11 @@
                     ]
                 },
                 options: {
-                    tooltips: {
-                        mode: 'index',
-                        intersect: false,
+                    plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        },
                     },
                 }
             });

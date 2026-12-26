@@ -63,12 +63,12 @@ final class SetupTest extends AbstractTestCase
 
     /**
      * @param Client $client
-     * @return void
+     * @return Client
      * @throws NoSuchElementException
      * @throws TimeoutException
      */
     #[Depends('testCanSetup')]
-    public function testCanLogin(Client $client): void
+    public function testCanLogin(Client $client): Client
     {
         $client->request('GET', $this->url . '/admin');
 
@@ -82,6 +82,30 @@ final class SetupTest extends AbstractTestCase
         $crawler = $client->waitForVisibility('.container-fluid');
         $this->assertEquals('Dashboard - GislerCMS', $client->getTitle());
         $this->assertEquals('Dashboard', $crawler->findElement(WebDriverBy::cssSelector('main h1'))->getText());
+
+        return $client;
+    }
+
+    /**
+     * @param Client $client
+     * @return void
+     */
+    #[Depends('testCanLogin')]
+    public function testDashboardShowsCharts(Client $client): void
+    {
+        $client->executeScript('window.jsErrors = []; window.addEventListener("error", e => window.jsErrors.push(e.message));');
+
+        // the second round opens tabs that already have a chart
+        foreach (['year', 'month', 'day', 'hour', 'year', 'month'] as $tab) {
+            $client->executeScript('document.getElementById(arguments[0]).click();', [$tab . '-tab']);
+            $client->waitForVisibility('#' . $tab . '-tab-content canvas');
+            $datasets = $client->executeScript(
+                'const chart = Chart.getChart(document.querySelector(arguments[0])); return chart ? chart.data.datasets.length : 0;',
+                ['#' . $tab . '-tab-content canvas']
+            );
+            $this->assertSame(3, $datasets, $tab);
+        }
+        $this->assertSame([], $client->executeScript('return window.jsErrors;'));
 
         // without this, chromedriver is stopped before the client and PHPUnit ends with a fatal error
         $client->quit();
