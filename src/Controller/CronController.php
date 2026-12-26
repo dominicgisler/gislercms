@@ -4,7 +4,9 @@ namespace GislerCMS\Controller;
 
 use Exception;
 use GislerCMS\Controller\Admin\Misc\System\BackupController;
+use GislerCMS\Controller\Module\ContactModuleController;
 use GislerCMS\Model\Config;
+use GislerCMS\Model\ContactMessage;
 use GislerCMS\Model\DbModel;
 use GislerCMS\Model\Module;
 use Psr\Container\ContainerExceptionInterface;
@@ -69,6 +71,9 @@ class CronController
         $intervalStats = Config::getConfig('global', 'interval_stats_refresh')->getValue();
         $intervalBackup = Config::getConfig('global', 'interval_backup')->getValue();
 
+        // before the backup, so it does not contain messages that are deleted anyway
+        $this->handleContactMessages();
+
         if ($intervalBackup > 0) {
             $this->handleBackup($intervalBackup);
         }
@@ -128,6 +133,22 @@ class CronController
             $dbCfg = $this->get('settings')['database'];
             $cmsVersion = $this->get('settings')['version'];
             BackupController::doBackup($rootPath, $dbCfg, $cmsVersion);
+        }
+    }
+
+    /**
+     * Deletes the messages of the contact modules after their retention period
+     *
+     * @return void
+     * @throws Exception
+     */
+    private function handleContactMessages(): void
+    {
+        foreach (Module::getWhere('`controller` = ?', ['ContactModuleController']) as $mod) {
+            $cfg = json_decode($mod->getConfig(), true);
+            if (is_array($cfg)) {
+                ContactMessage::deleteExpired($mod->getModuleId(), ContactModuleController::getRetentionDays($cfg));
+            }
         }
     }
 

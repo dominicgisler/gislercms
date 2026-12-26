@@ -1,0 +1,75 @@
+{%
+    set messages = {
+        delete_success: {
+            class: 'success',
+            message: 'Die Nachricht wurde erfolgreich gelöscht.'|trans
+        },
+        delete_error: {
+            class: 'danger',
+            message: 'Beim Löschen ist ein Fehler aufgetreten, bitte versuche es später erneut.'|trans
+        },
+        not_found: {
+            class: 'danger',
+            message: 'Die gewünschte Nachricht wurde nicht gefunden.'|trans
+        }
+    }
+%}
+
+<h2 class="h3" id="messages" style="scroll-margin-top: 70px;">{{ 'Nachrichten'|trans }}</h2>
+
+{% if message %}
+    <div class="alert alert-{{ messages[message].class }} alert-dismissible fade show" role="alert">
+        {{ messages[message].message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+{% endif %}
+
+<p>
+    {% if storage_enabled %}
+        {{ 'Neue Nachrichten werden gespeichert.'|trans }}
+    {% else %}
+        {{ 'Neue Nachrichten werden nur per E-Mail versendet. Um sie auch hier zu speichern, ergänze die Konfiguration mit:'|trans }}
+        <code>"storage": {"enable": true, "retention_days": 180}</code>
+    {% endif %}
+    {% if retention_days > 0 %}
+        {{ 'Gespeicherte Nachrichten werden nach %d Tagen automatisch gelöscht.'|trans|format(retention_days) }}
+    {% elseif storage_enabled %}
+        {{ 'Gespeicherte Nachrichten werden unbegrenzt aufbewahrt.'|trans }}
+    {% endif %}
+</p>
+
+{# the table is set up in admin.js #}
+<div class="table-responsive mb-4">
+    <table class="table table-hover border datatable" id="contact-messages" data-server-side="true" data-searching="false" data-order='[[ 0, "desc" ]]' data-ajax="{{ path_for('admin-api-module-contact-messages', { id: module.getModuleId() }) }}">
+        <thead>
+        <tr>
+            <th data-data="created_at" data-class-name="text-nowrap">{{ 'Zeitpunkt'|trans }}</th>
+            <th data-data="preview" data-class-name="text-break" data-orderable="false">{{ 'Inhalt'|trans }}</th>
+            <th data-data="is_read">{{ 'Status'|trans }}</th>
+            <th data-data="email_sent">{{ 'E-Mail'|trans }}</th>
+            <th data-data="actions" data-orderable="false">{{ 'Aktionen'|trans }}</th>
+        </tr>
+        </thead>
+    </table>
+</div>
+
+{# confirm delete modal, the action is set by the link in the table #}
+<form method="post" id="deleteMessageForm">
+    <div class="modal fade" id="confirmDeleteMessage" tabindex="-1" role="dialog" aria-labelledby="confirmDeleteMessageLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmDeleteMessageLabel">{{ 'Nachricht löschen'|trans }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    {{ 'Möchtest du die Nachricht wirklich unwiderruflich löschen?'|trans }}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'Abbrechen'|trans }}</button>
+                    <button type="submit" name="delete" class="btn btn-danger">{{ 'Ja, Nachricht löschen'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

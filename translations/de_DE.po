@@ -1790,3 +1790,83 @@ msgstr ""
 
 msgid "Download erlauben"
 msgstr ""
+
+#: templates/trans-keys.twig
+msgid "Struktur der Kontaktnachrichten-Tabelle"
+msgstr ""
+
+#: templates/trans-keys.twig
+msgid "Gelesen"
+msgstr ""
+
+#: templates/trans-keys.twig
+msgid "Ungelesen"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Gesendet"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Nicht gesendet"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Nachricht vom %s"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Modul"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Ja"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Nein"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Nachricht löschen"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Möchtest du die Nachricht wirklich unwiderruflich löschen?"
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "Ja, Nachricht löschen"
+msgstr ""
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Nachrichten"
+msgstr ""
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Die Nachricht wurde erfolgreich gelöscht."
+msgstr ""
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Die gewünschte Nachricht wurde nicht gefunden."
+msgstr ""
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Neue Nachrichten werden gespeichert."
+msgstr ""
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Neue Nachrichten werden nur per E-Mail versendet. Um sie auch hier zu speichern, ergänze die Konfiguration mit:"
+msgstr ""
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Gespeicherte Nachrichten werden nach %d Tagen automatisch gelöscht."
+msgstr ""
+
+#: templates/admin/module/manage/contact-messages.twig
+msgid "Gespeicherte Nachrichten werden unbegrenzt aufbewahrt."
+msgstr ""
+
+#: templates/admin/module/contact-message.twig
+msgid "E-Mail-Versand"
+msgstr ""

@@ -1,0 +1,68 @@
+{% extends 'admin/content.twig' %}
+
+{% block title %}{{ 'Nachricht vom %s'|trans|format(contact_message.getCreatedAt()|date('d.m.Y H:i:s')) }}{% endblock %}
+
+{% block content %}
+    <table class="table border">
+        <tbody>
+        <tr>
+            <th class="w-25">{{ 'Modul'|trans }}</th>
+            <td>{{ module.getName() }}</td>
+        </tr>
+        <tr>
+            <th>{{ 'E-Mail-Versand'|trans }}</th>
+            <td>
+                {% if contact_message.isEmailSent() %}
+                    <span class="badge bg-success">{{ 'Gesendet'|trans }}</span>
+                {% else %}
+                    <span class="badge bg-danger">{{ 'Nicht gesendet'|trans }}</span>
+                {% endif %}
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2 class="h3">{{ 'Inhalt'|trans }}</h2>
+    <table class="table border" id="contact-message-fields">
+        <tbody>
+        {% for field in contact_message.getFields() %}
+            <tr>
+                <th class="w-25">{{ field.label }}</th>
+                <td class="text-break">
+                    {%- if field.type == 'checkbox' -%}
+                        {{ field.value ? 'Ja'|trans : 'Nein'|trans }}
+                    {%- else -%}
+                        {{ field.value|nl2br }}
+                    {%- endif -%}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <form method="post">
+        <div class="text-end mb-4">
+            <a href="{{ admin_url }}/module/{{ module.getModuleId() }}#messages" class="btn btn-secondary">{{ 'Zurück'|trans }}</a>
+            <button class="btn btn-danger" type="button" data-bs-toggle="modal" data-bs-target="#confirmDelete">{{ 'Löschen'|trans }}</button>
+        </div>
+
+        {# confirm delete modal #}
+        <div class="modal fade" id="confirmDelete" tabindex="-1" role="dialog" aria-labelledby="confirmDeleteLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmDeleteLabel">{{ 'Nachricht löschen'|trans }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{ 'Möchtest du die Nachricht wirklich unwiderruflich löschen?'|trans }}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'Abbrechen'|trans }}</button>
+                        <button type="submit" name="delete" class="btn btn-danger">{{ 'Ja, Nachricht löschen'|trans }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+{% endblock %}
