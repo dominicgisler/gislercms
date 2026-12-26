@@ -18,7 +18,7 @@ GislerCMS is a small CMS that runs on ordinary PHP web hosting. Sites install it
 - **Never edit or rename a released migration.** Add a new one.
 - **Never commit** `config/local.php`, `config/local.php.bak` or `config/custom.php`. They belong to one installation and can contain credentials. Git ignores them, so do not add them with `git add -f`.
 - **Leave `'version' => 'dev-latest'` in `config/default.php` alone.** The release build replaces exactly this string.
-- **Keep the PHP version the same everywhere:** `require.php` and `config.platform.php` in `composer.json`, `Dockerfile`, `.github/actions/build/action.yml` and `README.md`. Never raise it as a side effect of another change, see [Release flow](#9-release-flow).
+- **Keep the PHP version the same everywhere:** `require.php` and `config.platform.php` in `composer.json`, `Dockerfile`, `.github/actions/build/action.yml`, `.github/workflows/tests.yml` and `README.md`. Never raise it as a side effect of another change, see [Release flow](#9-release-flow).
 
 ## 3. Commands
 
@@ -101,17 +101,18 @@ Sites store the class name in the database, so renaming a module class breaks th
 
 ## 7. Tests
 
-PHPUnit 13, without a `phpunit.xml`. No workflow runs the tests on a PR, so run them yourself and write in the PR what you did not test.
+PHPUnit 13, without a `phpunit.xml`, and PHPStan with the settings in `phpstan.neon`. `tests.yml` runs everything for every PR and every push to `master`, and also builds the release package. Run the checks yourself before you push, and write in the PR what you did not test.
 
 | What | Command |
 |---|---|
 | Unit tests | `docker compose run --rm --no-deps gislercms vendor/bin/phpunit --exclude-filter SetupTest tests` |
 | One file | `docker compose run --rm --no-deps gislercms vendor/bin/phpunit tests/UpdateHelperTest.php` |
 | Everything, including the browser test | `make test` |
+| Static analysis | `docker compose run --rm --no-deps gislercms vendor/bin/phpstan analyse --memory-limit=1G` |
 
-- `SetupTest` runs setup, home page and login in headless Chrome. It needs the hosts `gislercms` and `mariadb-test`, so it only works inside Docker.
+- `SetupTest` runs setup, home page, login and dashboard in headless Chrome. The tests build on each other, and the last one closes the browser. It needs the hosts `gislercms` and `mariadb-test`, so it only works inside Docker.
 - `make test` restarts the containers and moves `config/local.php` away while it runs. Your development database is not used.
-- A passing run reports a few deprecations. They come from Slim 3 and an empty-zip test.
+- A passing run reports one deprecation, it comes from an empty-zip test.
 - **Controllers cannot be created in a unit test.** Their constructor calls `exit` on the command line, which ends PHPUnit. Put logic into a helper or a public static method and test that, like `BackupController::getBackups()`.
 - PHPUnit ignores `@dataProvider` and `@depends` comments. Use the attributes `#[DataProvider]` and `#[Depends]`.
 - Name test files `*Test.php`; base classes need another name, like `AbstractTestCase.php`.
@@ -153,6 +154,7 @@ PHPUnit 13, without a `phpunit.xml`. No workflow runs the tests on a PR, so run 
 - The setup turns on the Twig cache. If a template change does not show up, run `rm -rf cache/*`.
 - Everything in `public/css` except the `.scss` files is generated, and so are the libraries in `public/js`. Only edit `admin.js`, `script.js` and `dataTables/*.json` there.
 - Sass is pinned to version 1 in the `Dockerfile` and the build action. Sass 2 cannot compile the Bootstrap 5 files.
+- Chart.js comes from npm through the `repositories` entry in `composer.json`, because its Composer package has no built files. To update it, change version, URL and checksum there. Dependabot does not do this.
 - `composer update` does not copy the JS libraries to `public/js`, only `composer install` does.
 - Do not edit `public/editor/`. If you update the file manager, keep the login check at the top of `public/editor/filemanager/config/config.php`: it runs outside of Slim, so nothing else protects it.
 
