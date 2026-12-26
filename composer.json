@@ -33,7 +33,7 @@
     "donatj/phpuseragentparser": "^0.14.0",
     "dflydev/fig-cookies": "^3.0",
     "select2/select2": "^4.0",
-    "nnnick/chartjs": "^2.9",
+    "nnnick/chartjs": "^4.6",
     "laminas/laminas-i18n": "^2.11",
     "laminas/laminas-servicemanager": "^3.6",
     "laminas/laminas-stdlib": "^3.21",
@@ -46,6 +46,22 @@
     "fortawesome/font-awesome": "^6.6",
     "datatables.net/datatables.net-bs5": "^2.1"
   },
+  "repositories": [
+    {
+      "type": "package",
+      "package": {
+        "name": "nnnick/chartjs",
+        "description": "Chart.js from npm, the package on packagist has no built files since version 3",
+        "version": "4.6.4",
+        "license": "MIT",
+        "dist": {
+          "type": "tar",
+          "url": "https://registry.npmjs.org/chart.js/-/chart.js-4.6.4.tgz",
+          "shasum": "93ff37901c9bb94580dfbbc9d1b029146dd83099"
+        }
+      }
+    }
+  ],
   "autoload": {
     "psr-4": {
       "GislerCMS\\": "src/"
@@ -59,7 +75,7 @@
       "cp -r vendor/select2/select2/dist/js/*.min.js public/js/.",
       "cp vendor/datatables.net/datatables.net/js/dataTables.min.js public/js/.",
       "cp vendor/datatables.net/datatables.net-bs5/js/dataTables.bootstrap5.min.js public/js/.",
-      "cp vendor/nnnick/chartjs/dist/Chart.min.js public/js/."
+      "cp vendor/nnnick/chartjs/dist/chart.umd.min.js public/js/."
     ]
   },
   "require-dev": {
