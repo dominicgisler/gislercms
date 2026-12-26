@@ -1,6 +1,7 @@
 <?php
 
 use GislerCMS\Helper\FileSystemHelper;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class FileSystemHelperTest extends TestCase
@@ -12,9 +13,7 @@ final class FileSystemHelperTest extends TestCase
         $this->assertSame('/var/www/templates/assets/a..b/x.js', FileSystemHelper::joinInside('/var/www/templates/assets', 'a..b/x.js'));
     }
 
-    /**
-     * @dataProvider unsafePaths
-     */
+    #[DataProvider('unsafePaths')]
     public function testJoinInsideRejectsPathsLeavingTheBaseDir(string $path): void
     {
         $this->assertNull(FileSystemHelper::joinInside('/var/www/templates/assets', $path));

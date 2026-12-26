@@ -3,9 +3,12 @@
 use Facebook\WebDriver\Exception\NoSuchElementException;
 use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\WebDriverBy;
+use PHPUnit\Framework\Attributes\Depends;
 use Symfony\Component\Panther\Client;
 
-final class SetupTest extends AbstractTest
+require_once __DIR__ . '/AbstractTestCase.php';
+
+final class SetupTest extends AbstractTestCase
 {
     /**
      * @return Client
@@ -42,12 +45,12 @@ final class SetupTest extends AbstractTest
     }
 
     /**
-     * @depends testCanSetup
      * @param Client $client
      * @return void
      * @throws NoSuchElementException
      * @throws TimeoutException
      */
+    #[Depends('testCanSetup')]
     public function testCanReadPage(Client $client): void
     {
         $client->request('GET', $this->url);
@@ -59,12 +62,12 @@ final class SetupTest extends AbstractTest
     }
 
     /**
-     * @depends testCanSetup
      * @param Client $client
      * @return void
      * @throws NoSuchElementException
      * @throws TimeoutException
      */
+    #[Depends('testCanSetup')]
     public function testCanLogin(Client $client): void
     {
         $client->request('GET', $this->url . '/admin');
@@ -79,5 +82,8 @@ final class SetupTest extends AbstractTest
         $crawler = $client->waitForVisibility('.container-fluid');
         $this->assertEquals('Dashboard - GislerCMS', $client->getTitle());
         $this->assertEquals('Dashboard', $crawler->findElement(WebDriverBy::cssSelector('main h1'))->getText());
+
+        // without this, chromedriver is stopped before the client and PHPUnit ends with a fatal error
+        $client->quit();
     }
 }
