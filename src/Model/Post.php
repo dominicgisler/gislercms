@@ -138,7 +138,7 @@ class Post extends DbModel
             
             " . (!empty($where) ? 'WHERE ' . $where : '') . "
             
-            ORDER BY `enabled` DESC, `p`.`publish_at` DESC, `name` ASC
+            ORDER BY `p`.`enabled` DESC, `p`.`publish_at` DESC, `name` ASC
         ");
         if ($stmt instanceof PDOStatement) {
             $stmt->execute($args);
