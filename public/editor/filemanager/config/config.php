@@ -3,11 +3,40 @@
 // session fix and authentication START
 require __DIR__ . '/../../../../vendor/autoload.php';
 
-$cont = \GislerCMS\Helper\SessionHelper::getContainer();
-if (!$cont->offsetExists('user')) {
+// Runs outside of Slim, so the LoginMiddleware does not protect it. The closure keeps the database credentials out of the
+// scope of the file manager, and every problem (no config, no database) ends in a 401.
+$isLoggedIn = (static function (): bool {
+    try {
+        $user = \GislerCMS\Helper\SessionHelper::getContainer()->offsetGet('user');
+        if (!$user instanceof \GislerCMS\Model\User) {
+            return false;
+        }
+
+        $cfg = [];
+        foreach (['default.php', 'local.php'] as $file) {
+            $path = __DIR__ . '/../../../../config/' . $file;
+            if (is_file($path)) {
+                $cfg = \Laminas\Stdlib\ArrayUtils::merge($cfg, include $path);
+            }
+        }
+        $db = $cfg['settings']['database'];
+
+        // without @, a failed connection can print a warning before the 401 header is sent
+        $pdo = @new \PDO(
+            sprintf('mysql:host=%s;dbname=%s;port=3306', $db['host'], $db['data']),
+            $db['user'],
+            $db['pass']
+        );
+        return \GislerCMS\Model\User::sessionUserIsValid($user, $pdo);
+    } catch (\Throwable) {
+        return false;
+    }
+})();
+if (!$isLoggedIn) {
     header("HTTP/1.1 401 Unauthorized");
     exit;
 }
+unset($isLoggedIn);
 // session fix and authentication END
 
 $version = "9.14.0";
