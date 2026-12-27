@@ -112,7 +112,7 @@ class Widget extends DbModel
             
             " . (!empty($where) ? 'WHERE ' . $where : '') . "
             
-            ORDER BY `enabled` DESC, `name` ASC
+            ORDER BY `w`.`enabled` DESC, `w`.`name` ASC
         ");
         if ($stmt instanceof PDOStatement) {
             $stmt->execute($args);
@@ -212,13 +212,15 @@ class Widget extends DbModel
     }
 
     /**
+     * Get a widget for the public pages, disabled widgets and widgets in the trash are not found
+     *
      * @param string $name
      * @return Widget
      * @throws Exception
      */
     public static function getWidget(string $name): Widget
     {
-        return self::getObjectWhere('`w`.`name` = ?', [$name]);
+        return self::getObjectWhere('`w`.`name` = ? AND `w`.`enabled` = 1 AND `w`.`trash` = 0', [$name]);
     }
 
     /**

@@ -185,6 +185,8 @@ class WidgetTranslation extends DbModel
     }
 
     /**
+     * Get the enabled translation in the given language or in the default language of the widget
+     *
      * @param Widget $widget
      * @param Language $language
      * @return WidgetTranslation
@@ -196,7 +198,8 @@ class WidgetTranslation extends DbModel
         if ($obj->getWidgetTranslationId() > 0) {
             return $obj;
         }
-        return self::getDefaultWidgetTranslation($widget);
+        $obj = self::getDefaultWidgetTranslation($widget);
+        return $obj->isEnabled() ? $obj : new WidgetTranslation();
     }
 
     /**
