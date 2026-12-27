@@ -3,8 +3,8 @@
 // session fix and authentication START
 require __DIR__ . '/../../../../vendor/autoload.php';
 
-// Runs outside of Slim, so the LoginMiddleware does not protect it. The closure keeps the database credentials out of the
-// scope of the file manager, and every problem (no config, no database) ends in a 401.
+// Runs outside of Slim, so the LoginMiddleware does not protect it. The closure keeps the database credentials out of
+// the scope of the file manager, and every problem (no config, no database) ends in a 401.
 $isLoggedIn = (static function (): bool {
     try {
         $user = \GislerCMS\Helper\SessionHelper::getContainer()->offsetGet('user');
@@ -13,7 +13,8 @@ $isLoggedIn = (static function (): bool {
         }
 
         $cfg = [];
-        foreach (['default.php', 'local.php'] as $file) {
+        // same order as in Application::getSettings()
+        foreach (['default.php', 'custom.php', 'local.php'] as $file) {
             $path = __DIR__ . '/../../../../config/' . $file;
             if (is_file($path)) {
                 $cfg = \Laminas\Stdlib\ArrayUtils::merge($cfg, include $path);
@@ -28,7 +29,8 @@ $isLoggedIn = (static function (): bool {
             $db['pass']
         );
         return \GislerCMS\Model\User::sessionUserIsValid($user, $pdo);
-    } catch (\Throwable) {
+    } catch (\Throwable $e) {
+        error_log('File manager: login check failed: ' . $e->getMessage());
         return false;
     }
 })();
