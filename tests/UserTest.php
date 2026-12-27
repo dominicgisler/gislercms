@@ -1,5 +1,6 @@
 <?php
 
+use GislerCMS\Model\DbModel;
 use GislerCMS\Model\User;
 use PHPUnit\Framework\TestCase;
 
@@ -23,46 +24,47 @@ final class UserTest extends TestCase
                 (1, 'admin', NULL, NULL, 'admin@example.com', 'hash-1', 'de', 0, 0, NULL, NULL, NULL, '', ''),
                 (2, 'editor', NULL, NULL, 'editor@example.com', 'hash-2', 'de', 0, 0, NULL, NULL, NULL, '', '')
         ");
+        DbModel::init($this->pdo);
         $this->sessionUser = new User(2, 'editor', '', '', 'editor@example.com', 'hash-2', 'de');
     }
 
     public function testSessionUserIsValid(): void
     {
-        $this->assertTrue(User::sessionUserIsValid($this->sessionUser, $this->pdo));
+        $this->assertTrue(User::sessionUserIsValid($this->sessionUser));
     }
 
     public function testSessionUserIsValidIgnoresUnrelatedChanges(): void
     {
         $this->pdo->exec("UPDATE cms__user SET last_activity = '2026-01-01 00:00:00', firstname = 'Ed' WHERE user_id = 2");
-        $this->assertTrue(User::sessionUserIsValid($this->sessionUser, $this->pdo));
+        $this->assertTrue(User::sessionUserIsValid($this->sessionUser));
     }
 
     public function testSessionUserIsInvalidAfterDeletion(): void
     {
         $this->pdo->exec('DELETE FROM cms__user WHERE user_id = 2');
-        $this->assertFalse(User::sessionUserIsValid($this->sessionUser, $this->pdo));
+        $this->assertFalse(User::sessionUserIsValid($this->sessionUser));
     }
 
     public function testSessionUserIsInvalidWhenLocked(): void
     {
         $this->pdo->exec('UPDATE cms__user SET locked = 1 WHERE user_id = 2');
-        $this->assertFalse(User::sessionUserIsValid($this->sessionUser, $this->pdo));
+        $this->assertFalse(User::sessionUserIsValid($this->sessionUser));
     }
 
     public function testSessionUserIsInvalidAfterPasswordChange(): void
     {
         $this->pdo->exec("UPDATE cms__user SET password = 'hash-3' WHERE user_id = 2");
-        $this->assertFalse(User::sessionUserIsValid($this->sessionUser, $this->pdo));
+        $this->assertFalse(User::sessionUserIsValid($this->sessionUser));
     }
 
     public function testSessionUserIsInvalidWhenUsernameWasReused(): void
     {
         $this->pdo->exec('UPDATE cms__user SET user_id = 3 WHERE user_id = 2');
-        $this->assertFalse(User::sessionUserIsValid($this->sessionUser, $this->pdo));
+        $this->assertFalse(User::sessionUserIsValid($this->sessionUser));
     }
 
     public function testEmptySessionUserIsInvalid(): void
     {
-        $this->assertFalse(User::sessionUserIsValid(new User(), $this->pdo));
+        $this->assertFalse(User::sessionUserIsValid(new User()));
     }
 }
