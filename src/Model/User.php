@@ -471,6 +471,22 @@ class User extends DbModel
     }
 
     /**
+     * Same check as in the LoginMiddleware, for scripts running outside of Slim.
+     * Fails if the user was deleted, locked or changed since the login.
+     *
+     * @param User $sessionUser
+     * @param PDO $pdo
+     * @return bool
+     * @throws Exception
+     */
+    public static function sessionUserIsValid(User $sessionUser, PDO $pdo): bool
+    {
+        self::init($pdo);
+        $dbUser = self::getByUsername($sessionUser->getUsername());
+        return $dbUser->getUserId() > 0 && $sessionUser->isEqual($dbUser);
+    }
+
+    /**
      * @return string
      */
     public function getCreatedAt(): string
