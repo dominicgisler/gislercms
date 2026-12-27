@@ -285,6 +285,8 @@ class PageTranslation extends DbModel
     {
         $res = new PageTranslation();
         $elems = self::getWhere('`t`.`name` = ?', [$name]);
+        // languages can share a name, hidden pages only count if there is no public one (e.g. the error page)
+        $elems = array_filter($elems, fn(PageTranslation $trans) => $trans->isPublic()) ?: $elems;
         if (sizeof($elems) > 1) {
             foreach ($elems as $trans) {
                 if ($trans->getLanguage()->getLanguageId() == $trans->getPage()->getLanguage()->getLanguageId()) {
@@ -711,6 +713,9 @@ class PageTranslation extends DbModel
                     $transList = [];
                     foreach ($posts as $post) {
                         $trans = PostTranslation::getPostTranslation($post, $this->getLanguage());
+                        if (!$trans->isEnabled()) {
+                            continue;
+                        }
                         $transList[] = [
                             'post' => $post,
                             'trans' => $trans

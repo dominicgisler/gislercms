@@ -214,9 +214,14 @@ abstract class AbstractController
         $translations = [];
         if (empty($arguments)) {
             foreach (PageTranslation::getPageTranslations($page->getPage()) as $translation) {
-                $translations[$translation->getLanguage()->getLocale()] = $translation;
+                if ($translation->isEnabled()) {
+                    $translations[$translation->getLanguage()->getLocale()] = $translation;
+                }
             }
-            $translations['x-default'] = $translations[$page->getPage()->getLanguage()->getLocale()];
+            $default = $page->getPage()->getLanguage()->getLocale();
+            if (isset($translations[$default])) {
+                $translations['x-default'] = $translations[$default];
+            }
         }
 
         return $this->render($request, $response, 'layout.twig', ['page' => $page, 'translations' => $translations]);

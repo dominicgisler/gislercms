@@ -55,6 +55,9 @@ class SitemapController extends AbstractController
                             if (!empty($match[1])) {
                                 foreach (Post::getByCategory($match[1]) as $post) {
                                     $pTrans = $post->getPostTranslation($obj->getLanguage());
+                                    if (!$pTrans->isEnabled()) {
+                                        continue;
+                                    }
                                     $arr[$index . '_' . $pTrans->getName()] = [
                                         'path' => $path . '/' . $pTrans->getName(),
                                         'lastmod' => date('Y-m-d', strtotime($pTrans->getUpdatedAt())) . 'T' . date('H:i:sP', strtotime($pTrans->getUpdatedAt()))

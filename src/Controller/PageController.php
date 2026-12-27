@@ -53,7 +53,7 @@ class PageController extends AbstractController
         }
 
         $page = PageTranslation::getByName($name, Language::getLanguage($locale));
-        if ($page->getPageTranslationId() == 0) {
+        if (!$page->isPublic()) {
             $page = PageTranslation::getDefaultByName($name);
         }
 
