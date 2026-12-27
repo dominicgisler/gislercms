@@ -194,7 +194,8 @@ abstract class AbstractController
      */
     protected function renderPage(Request $request, Response $response, PageTranslation $page, string $reqName = ''): Response
     {
-        if ($page->getPageTranslationId() == 0 || !$page->getPage()->isEnabled()) {
+        if (!$page->isPublic()) {
+            // the error page itself is disabled, so it must not be checked with isPublic()
             $page = PageTranslation::getDefaultByName('error-404');
             $response = $response->withStatus(404);
             $arguments = $reqName;

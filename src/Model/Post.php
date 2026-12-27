@@ -241,7 +241,11 @@ class Post extends DbModel
      */
     public static function getByCategory(string $name): array
     {
-        return self::getWhere('`p`.`categories` LIKE "%' . $name . '%" AND `p`.`trash` = 0 AND `p`.`publish_at` <= CURRENT_TIMESTAMP');
+        // categories are stored joined by NUL bytes, LOCATE matches whole names and has no wildcards
+        return self::getWhere(
+            'LOCATE(?, CONCAT(0x00, `p`.`categories`, 0x00)) > 0 AND `p`.`enabled` = 1 AND `p`.`trash` = 0 AND `p`.`publish_at` <= CURRENT_TIMESTAMP',
+            ["\0" . $name . "\0"]
+        );
     }
 
     /**

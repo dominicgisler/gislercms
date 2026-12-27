@@ -600,6 +600,19 @@ class PageTranslation extends DbModel
     }
 
     /**
+     * Whether visitors may see this translation: it exists, it is enabled and its page is enabled and not in the trash
+     *
+     * @return bool
+     */
+    public function isPublic(): bool
+    {
+        return $this->getPageTranslationId() > 0
+            && $this->isEnabled()
+            && $this->getPage()->isEnabled()
+            && !$this->getPage()->isTrash();
+    }
+
+    /**
      * @return string
      */
     public function getCreatedAt(): string
