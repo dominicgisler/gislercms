@@ -28,7 +28,8 @@ $isLoggedIn = (static function (): bool {
             $db['user'],
             $db['pass']
         );
-        return \GislerCMS\Model\User::sessionUserIsValid($user, $pdo);
+        \GislerCMS\Model\DbModel::init($pdo);
+        return \GislerCMS\Model\User::sessionUserIsValid($user);
     } catch (\Throwable $e) {
         error_log('File manager: login check failed: ' . $e->getMessage());
         return false;
